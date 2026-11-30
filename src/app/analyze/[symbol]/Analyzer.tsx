@@ -19,6 +19,7 @@ import HolderGuide from "@/components/HolderGuide";
 import EarningsResult from "@/components/EarningsResult";
 import { shortRisk } from "@/lib/shortInterest";
 import { askAi } from "@/components/ChatWidget";
+import { AtAGlance, Group, JumpNav } from "@/components/AnalyzeLayout";
 
 export default function Analyzer({ symbol }: { symbol: string }) {
   const { data, error, loading } = useChart(symbol);
@@ -123,25 +124,71 @@ export default function Analyzer({ symbol }: { symbol: string }) {
         </div>
       )}
 
-      {/* 판정 */}
-      <div className={`rounded-xl border p-5 ${TONE_CLASS[verdict.tone]}`}>
-        <div className="text-xs uppercase tracking-wider opacity-80">기술적 판정</div>
-        <div className="text-xl font-semibold mt-1">{verdict.title}</div>
-        <p className="text-sm mt-1.5 text-text/90 leading-relaxed">{verdict.summary}</p>
-        <p className="text-xs mt-3 text-muted">
-          이 판정은 매수·매도 추천이 아닙니다. 과매도는 반등의 충분조건이 아니며, 장기 보유 여부는 아래 이중 투자전략 평가로 따로 판단합니다.
-        </p>
-      </div>
+      <AtAGlance price={snap.price} plan={plan} blocked={insight.data?.blocked ?? null} shortScore={insight.data?.grades.short.score ?? null} earningsAt={insight.data?.fundamentals?.earningsDate ?? null} drop={insight.data?.drop ?? null} loading={insight.loading} />
 
+      <JumpNav />
+
+      <Group id="buy" n={1} title="지금 사도 될까?" desc="살 가격 · 손절가 · 목표가 · 몇 주 살지">
       {/* 지금 사도 될까: 행동 지침 + 매수 구간 + 목표가·손절 */}
-      <TradePlanPanel plan={insight.data?.plan ?? null} price={snap.price} blocked={insight.data?.blocked ?? null} loading={insight.loading} shortScore={insight.data?.grades.short.score ?? null} earningsAt={insight.data?.fundamentals?.earningsDate ?? null} symbol={symbol} />
+      <TradePlanPanel plan={insight.data?.plan ?? null} price={snap.price} blocked={insight.data?.blocked ?? null} loading={insight.loading} shortScore={insight.data?.grades.short.score ?? null} earningsAt={insight.data?.fundamentals?.earningsDate ?? null} symbol={symbol} hideAction />
 
+      </Group>
+
+      <Group id="hold" n={2} title="이미 샀다면" desc="계속 들고 있을지, 팔지">
       {/* 이미 샀다면 */}
       <HolderGuide symbol={symbol} price={snap.price} plan={insight.data?.plan ?? null} blocked={insight.data?.blocked ?? null} earningsAt={insight.data?.fundamentals?.earningsDate ?? null} position={position} />
 
-      {/* 단기·장기 등급 */}
-      <GradeBoxes grades={insight.data?.grades ?? null} loading={insight.loading} />
+        {(position || watch) && (
+          <div>
+            <Section title="내 계획" className="lg:col-span-2">
+              {!position && !watch ? (
+                <p className="text-sm text-muted">
+                  아직 이 종목에 대한 계획이 없습니다. 관심 종목에 추가해 가격대별 계획을 세우거나, 보유 중이면 포지션을 등록하세요.
+                </p>
+              ) : (
+                <div className="space-y-4 text-sm">
+                  {position && (
+                    <div>
+                      <div className="text-xs text-muted mb-1">보유 포지션</div>
+                      <div className="flex flex-wrap gap-x-6 gap-y-1 num">
+                        <span>{position.shares}주 · 평단 {money(position.avgCost, cur)}</span>
+                        <span className={toneOf(snap.price - position.avgCost)}>
+                          평가손익 {signedMoney((snap.price - position.avgCost) * position.shares, cur)} (
+                          {pct(((snap.price - position.avgCost) / position.avgCost) * 100)})
+                        </span>
+                        {position.target && <span>목표 {money(position.target, cur)}</span>}
+                        {position.stop && <span>손절 {money(position.stop, cur)}</span>}
+                      </div>
+                      {position.invalidation && <p className="text-muted mt-1">철회 조건: {position.invalidation}</p>}
+                    </div>
+                  )}
+                  {watch && watch.zones.length > 0 && (
+                    <div>
+                      <div className="text-xs text-muted mb-1">가격대별 계획</div>
+                      <ul className="space-y-1.5">
+                        {watch.zones.map((z) => {
+                          const inside = snap.price >= z.low && snap.price <= z.high;
+                          return (
+                            <li key={z.id} className="flex flex-wrap items-center gap-2">
+                              <span className="num w-32">{money(z.low, cur)}~{money(z.high, cur)}</span>
+                              <span className="font-medium">{z.label}</span>
+                              {inside && <Chip tone="warn">현재 구간</Chip>}
+                              <span className="text-muted">— {z.condition}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+                  {watch?.note && <p className="text-muted">메모: {watch.note}</p>}
+                </div>
+              )}
+            </Section>
+          </div>
+        )}
+      </Group>
 
+      <Group id="why" n={3} title="왜 떨어졌나" desc="하락 이유 · 최근 실적">
       {/* 최근 실적 */}
       <EarningsResult f={insight.data?.fundamentals ?? null} />
 
@@ -152,6 +199,35 @@ export default function Analyzer({ symbol }: { symbol: string }) {
         sectorKo={insight.data?.sectorKo ?? null}
         loading={insight.loading}
       />
+
+      </Group>
+
+      <Group id="value" n={4} title="좋은 회사인가" desc="단기·장기 등급 · 적정가 · 버티는 힘">
+      {/* 단기·장기 등급 */}
+      <GradeBoxes grades={insight.data?.grades ?? null} loading={insight.loading} />
+
+      <div className="grid gap-5 lg:grid-cols-2 items-start">
+        <ValuationPanel v={insight.data?.valuation ?? null} price={snap.price} sensitivity={insight.data?.sensitivity ?? null} />
+        <ResiliencePanel r={insight.data?.resilience ?? null} />
+      </div>
+
+      </Group>
+
+      <Group id="chart" n={5} title="차트와 기술 지표" desc="RSI · 추세 · 이동평균선">
+      {/* 판정 */}
+      <div className={`rounded-xl border p-5 ${TONE_CLASS[verdict.tone]}`}>
+        <div className="text-xs opacity-80">차트로 본 상태 (참고용 — 매수 판단은 1번 기준)</div>
+        <div className="text-xl font-semibold mt-1">{verdict.title}</div>
+        <p className="text-sm mt-1.5 text-text/90 leading-relaxed">{verdict.summary}</p>
+        <p className="text-xs mt-3 text-muted">
+          이 판정은 매수·매도 추천이 아닙니다. 과매도는 반등의 충분조건이 아니며, 장기 보유 여부는 아래 이중 투자전략 평가로 따로 판단합니다.
+        </p>
+      </div>
+
+      {/* 차트 */}
+      <Section title="차트">
+        <PriceChart bars={data.bars} lines={lines} />
+      </Section>
 
       {/* 신호 */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -167,12 +243,7 @@ export default function Analyzer({ symbol }: { symbol: string }) {
         ))}
       </div>
 
-      {/* 차트 */}
-      <Section title="차트">
-        <PriceChart bars={data.bars} lines={lines} />
-      </Section>
-
-      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-3">
         <Section title="주요 수치">
           <dl className="grid grid-cols-2 gap-y-2.5 text-sm num">
             <dt className="text-muted">52주 고가</dt>
@@ -193,59 +264,12 @@ export default function Analyzer({ symbol }: { symbol: string }) {
             <dd className="text-right">{money(snap.low3m, cur)}</dd>
           </dl>
         </Section>
+        </div>
+      </Group>
 
-        <Section title="내 계획" className="lg:col-span-2">
-          {!position && !watch ? (
-            <p className="text-sm text-muted">
-              아직 이 종목에 대한 계획이 없습니다. 관심 종목에 추가해 가격대별 계획을 세우거나, 보유 중이면 포지션을 등록하세요.
-            </p>
-          ) : (
-            <div className="space-y-4 text-sm">
-              {position && (
-                <div>
-                  <div className="text-xs text-muted mb-1">보유 포지션</div>
-                  <div className="flex flex-wrap gap-x-6 gap-y-1 num">
-                    <span>{position.shares}주 · 평단 {money(position.avgCost, cur)}</span>
-                    <span className={toneOf(snap.price - position.avgCost)}>
-                      평가손익 {signedMoney((snap.price - position.avgCost) * position.shares, cur)} (
-                      {pct(((snap.price - position.avgCost) / position.avgCost) * 100)})
-                    </span>
-                    {position.target && <span>목표 {money(position.target, cur)}</span>}
-                    {position.stop && <span>손절 {money(position.stop, cur)}</span>}
-                  </div>
-                  {position.invalidation && <p className="text-muted mt-1">철회 조건: {position.invalidation}</p>}
-                </div>
-              )}
-              {watch && watch.zones.length > 0 && (
-                <div>
-                  <div className="text-xs text-muted mb-1">가격대별 계획</div>
-                  <ul className="space-y-1.5">
-                    {watch.zones.map((z) => {
-                      const inside = snap.price >= z.low && snap.price <= z.high;
-                      return (
-                        <li key={z.id} className="flex flex-wrap items-center gap-2">
-                          <span className="num w-32">{money(z.low, cur)}~{money(z.high, cur)}</span>
-                          <span className="font-medium">{z.label}</span>
-                          {inside && <Chip tone="warn">현재 구간</Chip>}
-                          <span className="text-muted">— {z.condition}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
-              {watch?.note && <p className="text-muted">메모: {watch.note}</p>}
-            </div>
-          )}
-        </Section>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-2 items-start">
-        <ValuationPanel v={insight.data?.valuation ?? null} price={snap.price} sensitivity={insight.data?.sensitivity ?? null} />
-        <ResiliencePanel r={insight.data?.resilience ?? null} />
-      </div>
-
+      <Group id="score" n={6} title="100점 평가표" desc="추천 점수가 어떻게 나왔는지">
       <Scorecard symbol={symbol} snap={snap} auto={insight.data?.auto ?? null} />
+      </Group>
     </div>
   );
 }

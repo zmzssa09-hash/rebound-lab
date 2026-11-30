@@ -9,6 +9,7 @@ import { money, pct, toneOf } from "@/lib/format";
 import { setData, uid, useAppData, useHydrated } from "@/lib/store";
 import type { WatchItem } from "@/lib/types";
 import { isQuote, useQuotes } from "@/lib/useQuotes";
+import MyTabs from "@/components/MyTabs";
 
 export default function WatchlistPage() {
   const app = useAppData();
@@ -22,6 +23,7 @@ export default function WatchlistPage() {
 
   return (
     <div className="space-y-5">
+      <MyTabs />
       <PageHeader
         title="관심 종목 & 가격대 계획"
         desc="가격대마다 ‘왜 이 가격에서 관심을 갖는지’와 확인할 조건을 함께 적어 둡니다. 관심 가격은 무조건 매수 가격이 아닙니다."

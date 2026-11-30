@@ -11,7 +11,7 @@ import type { PickPlan } from "@/lib/types";
 const pr = (v: number | null) => (v == null ? "–" : `${(v * 100).toFixed(0)}%`);
 
 /** 지금 해야 할 일 + 매수 구간 + 단기 목표가·손절 */
-export function TradePlanPanel({ plan, price, blocked, loading, shortScore = null, earningsAt = null, symbol }: { plan: TradePlan | null; price: number; blocked: string | null; loading: boolean; shortScore?: number | null; earningsAt?: number | null; symbol?: string }) {
+export function TradePlanPanel({ plan, price, blocked, loading, shortScore = null, earningsAt = null, symbol, hideAction = false }: { plan: TradePlan | null; price: number; blocked: string | null; loading: boolean; shortScore?: number | null; earningsAt?: number | null; symbol?: string; hideAction?: boolean }) {
   const { s: sizing } = useSizing();
   if (loading || !plan) return <div className="card h-48 animate-pulse" />;
   const zone = zoneOf(plan.zones, price);
@@ -20,16 +20,16 @@ export function TradePlanPanel({ plan, price, blocked, loading, shortScore = nul
 
   return (
     <Section title="매매 계획 — 지금 사도 될까?" right={<span className="text-xs text-muted">실시간 가격 기준</span>}>
-      <div className={`rounded-xl border p-4 ${TONE_CLASS[act.tone]}`}>
+      {!hideAction && <div className={`rounded-xl border p-4 ${TONE_CLASS[act.tone]}`}>
         <div className="flex items-center gap-2 text-xs">
           <span className="opacity-80">지금 해야 할 일</span>
           {ed != null && ed <= 14 && <EarningsChip days={ed} />}
         </div>
         <div className="text-2xl font-bold text-text mt-0.5">{act.title}</div>
         <p className="text-sm text-text/90 mt-1 leading-relaxed">{act.text}</p>
-      </div>
+      </div>}
 
-      <div className="grid gap-4 lg:grid-cols-2 mt-4">
+      <div className={`grid gap-4 lg:grid-cols-2 ${hideAction ? "" : "mt-4"}`}>
         {/* 장기: 매수 구간 */}
         <div>
           <div className="text-sm font-semibold"><Term k="매수 구간" /> <span className="text-xs text-muted font-normal">장기 3~12개월 · 적정가 기준</span></div>

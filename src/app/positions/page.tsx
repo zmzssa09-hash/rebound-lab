@@ -12,6 +12,7 @@ import { setData, uid, useAppData, useHydrated } from "@/lib/store";
 import { CONCENTRATION_LIMIT, etpKind } from "@/lib/strategy";
 import type { Position } from "@/lib/types";
 import { isQuote, useQuotes } from "@/lib/useQuotes";
+import MyTabs from "@/components/MyTabs";
 
 export default function PositionsPage() {
   return (
@@ -57,8 +58,9 @@ function Positions() {
 
   return (
     <div className="space-y-5">
+      <MyTabs />
       <PageHeader
-        title="포지션 & 매매 계획"
+        title="보유 종목 & 매매 계획"
         desc="진입 근거·철회 조건·보유 기간을 함께 기록합니다. 목표가뿐 아니라 최대 손실과 현금 비중을 매수 전에 정하는 것이 원칙입니다."
         actions={
           <>

@@ -46,7 +46,7 @@ export default function HolderGuide({
         ) : (
           <>
             <span className="text-muted">내가 산 가격 $</span>
-            <input type="number" min={0} step={0.01} inputMode="decimal" className="w-28" placeholder={price.toFixed(2)} value={input} onChange={(e) => setInput(e.target.value)} />
+            <input type="number" min={0} step={0.01} inputMode="decimal" className="w-28" placeholder="예: 50.00" value={input} onChange={(e) => setInput(e.target.value)} />
           </>
         )}
         {gain != null && (

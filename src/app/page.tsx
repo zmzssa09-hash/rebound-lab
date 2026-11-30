@@ -234,30 +234,19 @@ export default function Dashboard() {
       <WelcomeBanner />
       <TodayPanel positions={app.positions} priceOf={(s) => q(s)?.price ?? null} />
       {isEmpty && (
-        <div className="card p-6 sm:p-8">
-          <h1 className="text-2xl font-semibold tracking-tight">떨어진 이유까지 확인하는 과매도 미국 주식 추천</h1>
-          <p className="text-muted mt-2 max-w-3xl leading-relaxed">{CORE_IDEA}</p>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-3 text-sm">
-            <li className="rounded-lg border border-line p-3"><b>1. 과매도 찾기</b><br /><span className="text-muted">미국 전 종목에서 RSI 30 이하를 찾고 추세·MACD·거래량·지지선으로 판정합니다.</span></li>
-            <li className="rounded-lg border border-line p-3"><b>2. 하락 이유 걸러내기</b><br /><span className="text-muted">실적 발표·뉴스·시장 대비 성과로 왜 떨어졌는지 설명하고, 매출 감소·현금흐름 악화는 제외합니다.</span></li>
-            <li className="rounded-lg border border-line p-3"><b>3. 100점 평가표</b><br /><span className="text-muted">단기 반등에 실패해도 장기 보유할 만한 기업만 점수순으로 추천합니다.</span></li>
-          </ul>
-          <div className="flex flex-wrap gap-2 mt-5">
-            <Link href="/picks" className="btn btn-primary">추천 종목 보기</Link>
-            <Link href="/market" className="btn">시장 흐름</Link>
-            <LoadSampleButton />
+        <div className="card p-4 sm:p-5 flex flex-wrap items-center gap-3">
+          <div className="flex-1 min-w-56 text-sm">
+            <b>아직 기록한 주식이 없습니다.</b> <span className="text-muted">추천 종목에서 🟢 사도 됨인 종목을 골라 보세요. 산 뒤에 ‘내 주식’에 적어 두면 팔 때를 여기서 알려 드립니다.</span>
           </div>
+          <Link href="/picks" className="btn btn-primary">추천 종목 보기</Link>
+          <LoadSampleButton />
         </div>
       )}
-
-      <MarketStrip />
-      <TopPicks />
-      <MarketBreadth />
 
       {!isEmpty && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-xl font-semibold">내 대시보드</h1>
+            <h2 className="text-lg font-semibold">내 주식 요약</h2>
             <button className="btn" onClick={refresh} disabled={loading}>
               {loading ? "불러오는 중…" : <>시세 새로고침{fetchedAt && <> · <Ago t={fetchedAt} /></>}</>}
             </button>
@@ -318,6 +307,22 @@ export default function Dashboard() {
             </Section>
           </div>
 
+          </>
+      )}
+
+      <details className="group rounded-xl border border-line">
+        <summary className="cursor-pointer select-none list-none px-4 sm:px-5 py-3 flex items-center gap-2 hover:bg-panel-2">
+          <span className="font-semibold text-[15px]">시장 상황 더 보기</span>
+          <span className="text-xs text-muted">지수 · 추천 Top 4 · 오르고 내린 종목 수{!isEmpty ? " · 내 종목 RSI" : ""}</span>
+          <span className="ml-auto text-muted group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div className="space-y-5 p-4 sm:p-5 pt-1 border-t border-line">
+          <p className="text-sm text-muted leading-relaxed">{CORE_IDEA}</p>
+          <MarketStrip />
+          <TopPicks />
+          <MarketBreadth />
+      {!isEmpty && (
+        <>
           <Section title="과매도 레이더 — 내 종목 RSI 낮은 순" right={<Link href="/watchlist" className="text-xs text-accent">관심 종목 →</Link>}>
             {radar.length === 0 ? (
               loading ? <div className="h-24 animate-pulse" /> : <Empty>시세를 불러오지 못했습니다.</Empty>
@@ -367,6 +372,8 @@ export default function Dashboard() {
           </Section>
         </>
       )}
+        </div>
+      </details>
     </div>
   );
 }
